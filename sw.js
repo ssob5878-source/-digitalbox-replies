@@ -1,10 +1,10 @@
-const CACHE='digitalbox-replies-v2';
+const CACHE='digitalbox-replies-v3';
 const PREFIX='digitalbox-replies-';
-const CORE=['./start.html','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const CORE=['./start.html','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./app.css?v=3','./app.js?v=3'];
 const PHOTOS=['launch','fabric-wholesale','ecommerce-launch','smart-business-dashboard','personal-finance-system','complete'].map(p=>'./assets/'+p+'.jpg');
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
- await cache.addAll(CORE);
+ await cache.addAll(CORE.map(path=>new Request(path,{cache:"reload"})));
  await self.skipWaiting();
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
@@ -39,3 +39,4 @@ self.addEventListener('fetch',event=>{
   return response;
  })());
 });
+
