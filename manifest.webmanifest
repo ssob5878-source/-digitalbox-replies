@@ -2,7 +2,7 @@
   "id": "./",
   "name": "ردود Digital Box",
   "short_name": "ردود Digital Box",
-  "start_url": "./",
+  "start_url": "./start.html",
   "scope": "./",
   "display": "standalone",
   "lang": "ar",

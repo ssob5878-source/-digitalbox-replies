@@ -1,19 +1,41 @@
-const CACHE='digitalbox-replies-v1';
+const CACHE='digitalbox-replies-v2';
 const PREFIX='digitalbox-replies-';
-const ASSETS=["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./assets/launch.jpg", "./assets/fabric-wholesale.jpg", "./assets/ecommerce-launch.jpg", "./assets/smart-business-dashboard.jpg", "./assets/personal-finance-system.jpg", "./assets/complete.jpg"];
-self.addEventListener('install',event=>{
- event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(ASSETS);await self.skipWaiting()})());
-});
-self.addEventListener('activate',event=>{
- event.waitUntil((async()=>{for(const name of await caches.keys()){if(name.startsWith(PREFIX)&&name!==CACHE)await caches.delete(name)}await self.clients.claim()})());
+const CORE=['./start.html','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const PHOTOS=['launch','fabric-wholesale','ecommerce-launch','smart-business-dashboard','personal-finance-system','complete'].map(p=>'./assets/'+p+'.jpg');
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ const cache=await caches.open(CACHE);
+ await cache.addAll(CORE);
+ await self.skipWaiting();
+})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+ for(const name of await caches.keys())if(name.startsWith(PREFIX)&&name!==CACHE)await caches.delete(name);
+ await self.clients.claim();
+})()));
+let imageTask=null;
+self.addEventListener('message',event=>{
+ if(event.data?.type!=='CACHE_PHOTOS')return;
+ if(!imageTask)imageTask=(async()=>{
+  const cache=await caches.open(CACHE);
+  let complete=true;
+  for(const path of PHOTOS){
+   if(await cache.match(path))continue;
+   try{await cache.add(path);}catch{complete=false}
+  }
+  return complete;
+ })().finally(()=>{imageTask=null});
+ event.waitUntil(imageTask.then(complete=>event.source?.postMessage({type:'PHOTOS_READY',complete})));
 });
 self.addEventListener('fetch',event=>{
  const req=event.request,url=new URL(req.url);
  if(req.method!=='GET'||url.origin!==self.location.origin||!url.href.startsWith(self.registration.scope))return;
  event.respondWith((async()=>{
   const cache=await caches.open(CACHE);
-  if(req.mode==='navigate')return (await cache.match('./index.html'))||fetch(req);
+  if(req.mode==='navigate')return (await cache.match('./start.html'))||fetch(req);
   const hit=await cache.match(req);if(hit)return hit;
-  return fetch(req);
+  const response=await fetch(req);
+  if(response.ok&&PHOTOS.some(p=>new URL(p,self.registration.scope).href===url.href)){
+   try{await cache.put(req,response.clone());}catch{}
+  }
+  return response;
  })());
 });

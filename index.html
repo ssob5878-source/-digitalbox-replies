@@ -2,10 +2,10 @@
 :root{color-scheme:dark;--bg:#100f0e;--panel:#1c1a18;--line:#3a3227;--gold:#e8c680;--text:#f8f3e9;--muted:#b6aaa0}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#302417 0%,var(--bg) 370px);color:var(--text);font-family:Tahoma,Arial,sans-serif;line-height:1.65}main{max-width:1040px;margin:auto;padding:24px 16px 44px}header{display:flex;align-items:center;gap:14px;margin-bottom:24px}.logomark{height:45px;width:45px;border:1px solid #c9a76c;border-radius:12px;display:grid;place-items:center;color:var(--gold);font-size:26px}h1,h2,p{margin:0}h1{font-size:23px;font-weight:800}h2{font-size:17px}header p,.muted{color:var(--muted);font-size:13px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.product{border:1px solid var(--line);border-radius:14px;background:#201d1a;color:var(--text);overflow:hidden;text-align:right;padding:0;cursor:pointer;display:flex;flex-direction:column;min-width:0}.product[aria-pressed=true]{outline:2px solid var(--gold);outline-offset:0;background:#2d2418}.product img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover}.product span{display:block;padding:8px 9px 1px;font-size:12px;font-weight:bold;line-height:1.5;overflow-wrap:anywhere}.product strong{padding:0 9px 9px;color:var(--gold);font-size:14px}.section{margin-top:24px}.section h2{margin-bottom:9px}.panel{border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:14px}.settings{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field label{font-size:13px;font-weight:bold;display:block;margin:0 0 5px}input,textarea{width:100%;border:1px solid #493e33;border-radius:9px;padding:11px;background:#121110;color:var(--text);font:inherit;font-size:14px;resize:vertical}textarea{min-height:99px;line-height:1.75}input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}input::placeholder,textarea::placeholder{color:#9f958b}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.action{min-height:42px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #5b4b33;border-radius:10px;padding:9px 13px;color:var(--gold);background:#211c16;font:inherit;font-size:13px;font-weight:bold;cursor:pointer;text-decoration:none}.primary{background:linear-gradient(120deg,#e7c47d,#c79c55);color:#20160a;border-color:#dfb773}.sub{font-size:12px;padding-top:8px;line-height:1.65;color:var(--muted)}.active{display:flex;align-items:center;gap:12px;margin-bottom:14px}.active img{width:78px;height:78px;border-radius:10px;object-fit:cover;border:1px solid var(--line)}.active-text{flex:1;min-width:0}.price{font-size:15px;color:var(--gold);font-weight:bold}.messages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.msg h2{margin:0 0 10px}.msg textarea{min-height:320px;font-size:14px;background:#141613;border:1px solid #485749;padding:13px;margin-bottom:10px;white-space:pre-wrap}.offer textarea{min-height:160px}.badge{font-size:12px;color:var(--gold)}#status{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:calc(100% - 32px);max-width:480px;background:#ece2cc;color:#211b12;padding:11px 14px;border-radius:12px;font-size:13px;font-weight:bold;text-align:center;z-index:8;box-shadow:0 10px 25px #0008}footer{margin-top:18px;text-align:center;color:var(--muted);font-size:12px}@media(max-width:630px){main{padding:18px 13px 35px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.settings,.messages{grid-template-columns:1fr}.product span{font-size:12px}.active{flex-wrap:wrap}.msg textarea{min-height:290px}.action{min-height:45px;flex:1}.row .action{white-space:normal}.active .row{width:100%}.active-text{min-width:180px}h1{font-size:20px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 
 header{margin-bottom:12px}.logomark{object-fit:cover;display:block;border:0}.installbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:20px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#1c1a18}.installbar .action{flex:none;min-height:38px;font-size:12px}#offline-status{font-size:12px;color:var(--muted)}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.product img{aspect-ratio:1.45/1;object-fit:cover}.product span{font-size:12px}.product strong{font-size:13px}.messages{margin-top:10px}.msg textarea{min-height:220px;margin:9px 0 0}.msg details summary{font-size:12px;color:var(--muted);cursor:pointer;padding-top:12px}.section{margin-top:18px}.wa{background:#174d3c;border-color:#35765c;color:#e8fff5}.msg .row{gap:7px}.msg .row .action{flex:1;min-height:45px;padding:9px 8px}.msg .row .wa{flex-basis:100%}.offer textarea{min-height:180px}.Settings summary{cursor:pointer;font-weight:bold;font-size:16px;color:var(--gold)}.Settings[open] summary{margin-bottom:13px}.share-note{display:block;margin-top:7px}.active img{width:68px;height:68px}.active{margin-bottom:0}.active .row{width:auto}.active-text{min-width:0}.product[aria-pressed=true] span{color:#ffe6af}@media(max-width:630px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.product img{aspect-ratio:1.65/1}.active img{width:60px;height:60px}.msg textarea{min-height:240px}main{padding-bottom:56px}.active .row{width:100%}.action{min-height:45px}}[hidden]{display:none!important}
-</style></head><body><main><header><img class="logomark" src="./icon-192.png" alt=""><div><h1>Digital Box | رسائل واتساب</h1><p>اختر المنتج وأرسل الرد مباشرة</p></div></header><div class="installbar"><span id="offline-status" role="status">جاري تجهيز العمل دون اتصال…</span><button id="install" class="action" type="button">تثبيت التطبيق</button></div>
-<section><h2 style="margin-bottom:10px">اختر المنتج</h2><div id="products" class="grid" role="group" aria-label="المنتجات"></div></section>
+[hidden]{display:none!important}.product{min-height:94px;justify-content:center}.product img{background:#211d19}.product img:not([src]){display:none}.product span{padding-top:10px}.product img[src] ~ span{padding-top:8px}</style></head><body><main><header><img class="logomark" data-src="./icon-192.png" alt="" width="45" height="45" decoding="async" hidden><div><h1>Digital Box | رسائل واتساب</h1><p>اختر المنتج وأرسل الرد مباشرة</p></div></header><div class="installbar"><span id="offline-status" role="status">الردود جاهزة للاستخدام</span><button id="install" class="action" type="button">تثبيت التطبيق</button></div>
+<section><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>اختر المنتج</h2><button class="action" type="button" id="show-photos">عرض الصور</button></div><div id="products" class="grid" role="group" aria-label="المنتجات"></div></section>
 
-<section class="section"><div class="panel active"><img id="selected-image" alt=""><div class="active-text"><h2 id="selected-title"></h2><p class="price" id="selected-price"></p><p class="muted" id="selected-description"></p></div><div class="row"><a id="download-image" class="action" download>حفظ صورة المنتج</a></div></div>
+<section class="section"><div class="panel active"><img id="selected-image" alt="" decoding="async" hidden><div class="active-text"><h2 id="selected-title"></h2><p class="price" id="selected-price"></p><p class="muted" id="selected-description"></p></div><div class="row"><a id="download-image" class="action" download>حفظ صورة المنتج</a></div></div>
 <div class="messages"><article class="panel msg"><h2>تأكيد الطلب والتحويل</h2><div class="row"><button class="action wa" data-wa="order">فتح واتساب بالرسالة</button><button class="action" data-copy="order">نسخ النص</button><button class="action" data-share="order">النص والصورة</button></div><details><summary>معاينة رسالة الطلب</summary><textarea id="order" readonly aria-label="رسالة الطلب"></textarea></details></article>
 <article class="panel msg"><h2>تسليم المنتج بعد السداد</h2><div class="row"><button class="action wa" data-wa="delivery">فتح واتساب بالرسالة</button><button class="action" data-copy="delivery">نسخ النص</button><button class="action" data-share="delivery">النص والصورة</button></div><details><summary>معاينة رسالة التسليم</summary><textarea id="delivery" readonly aria-label="رسالة التسليم"></textarea></details></article></div>
 <p class="sub">يمكن إرسال النص مباشرة، أو مشاركة الصورة والنص من قائمة المشاركة إذا دعمها هاتفك. الإرسال الفعلي يحتاج إلى اتصال.</p></section>
@@ -14,7 +14,7 @@ header{margin-bottom:12px}.logomark{object-fit:cover;display:block;border:0}.ins
 <div id="status" role="status" aria-live="polite" hidden></div>
 </main><script>
 const P=[{"id":"launch","title":"حقيبة انطلاق المشاريع الرقمية — LAUNCH Pro","price":39,"description":"خطة وأدوات عملية تساعدك على إطلاق مشروعك وتسعيره.","image":"./assets/launch.jpg"},{"id":"fabric-wholesale","title":"نظام إدارة وتسعير تجارة الأقمشة بالجملة","price":39,"description":"احسب تكلفة المتر واللفة وأرباح تجارة الأقمشة بدقة.","image":"./assets/fabric-wholesale.jpg"},{"id":"ecommerce-launch","title":"حقيبة إطلاق المتجر الإلكتروني الشاملة","price":35,"description":"أدوات عملية لإدارة المتجر والطلبات وخدمة العملاء.","image":"./assets/ecommerce-launch.jpg"},{"id":"smart-business-dashboard","title":"لوحة الأعمال الذكية ومتتبع التدفقات النقدية","price":29,"description":"لوحة أعمال لمتابعة الأداء والتدفقات النقدية.","image":"./assets/smart-business-dashboard.jpg"},{"id":"personal-finance-system","title":"نظام الإدارة المالية الشخصية الذكي","price":29,"description":"نظام تفاعلي لإدارة الميزانية والدخل والمصروفات.","image":"./assets/personal-finance-system.jpg"},{"id":"complete","title":"الحزمة الشاملة — Digital Box","price":99,"description":"المنتجات الرقمية الخمسة كاملة في حزمة واحدة موفّرة.","image":"./assets/complete.jpg"}];
-let current=P[0],fields={payment:'',links:{}},timer;
+let current=P[0],fields={payment:'',links:{}},timer,photosVisible=false;
 const $=id=>document.getElementById(id),storeKey='digitalbox_whatsapp_replies_v1';
 function notify(t){$('status').textContent=t;$('status').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('status').hidden=true,4000)}
 function orderText(p,pay){return `أهلًا وسهلًا بك في متجر Digital Box 📦✨
@@ -54,17 +54,30 @@ const offerText=`يا هلا بك في Digital Box 🌟
 هل تحب اعتماد الحزمة الشاملة بدل الطلب الحالي؟`;
 function sync(){fields.payment=$('payment').value;fields.links[current.id]=$('link').value}
 function updateMessages(){$('order').value=orderText(current,$('payment').value);$('delivery').value=deliveryText(current,$('link').value);$('offer').value=offerText}
-function select(id,first=false){if(!first)sync();current=P.find(x=>x.id===id);$('payment').value=fields.payment;$('link').value=fields.links[id]||'';$('selected-title').textContent=current.title;$('selected-price').textContent=current.price+' ر.س';$('selected-description').textContent=current.description;$('selected-image').src=current.image;$('selected-image').alt=current.title;$('download-image').href=current.image;$('download-image').download='DigitalBox-'+id+'.jpg';for(const card of $('products').children)card.setAttribute('aria-pressed',String(card.dataset.id===id));updateMessages()}
+function select(id,first=false){if(!first)sync();current=P.find(x=>x.id===id);$('payment').value=fields.payment;$('link').value=fields.links[id]||'';$('selected-title').textContent=current.title;$('selected-price').textContent=current.price+' ر.س';$('selected-description').textContent=current.description;$('selected-image').alt=current.title;if(photosVisible){$('selected-image').src=current.image;$('selected-image').hidden=false;}else{$('selected-image').removeAttribute('src');$('selected-image').hidden=true;}$('download-image').href=current.image;$('download-image').download='DigitalBox-'+id+'.jpg';for(const card of $('products').children)card.setAttribute('aria-pressed',String(card.dataset.id===id));updateMessages()}
 try{const old=JSON.parse(localStorage.getItem(storeKey)||'null');if(old&&typeof old.payment==='string'&&old.links&&typeof old.links==='object')fields={payment:old.payment,links:old.links}}catch{}
-P.forEach(p=>{let button=document.createElement('button');button.type='button';button.className='product';button.dataset.id=p.id;button.setAttribute('aria-pressed','false');let img=document.createElement('img');img.src=p.image;img.alt=p.title;let span=document.createElement('span');span.textContent=p.title;let strong=document.createElement('strong');strong.textContent=p.price+' ر.س';button.append(img,span,strong);button.addEventListener('click',()=>{select(p.id);document.querySelector('.active').scrollIntoView({block:'start',behavior:'smooth'})});$('products').append(button)});
+P.forEach(p=>{let button=document.createElement('button');button.type='button';button.className='product';button.dataset.id=p.id;button.setAttribute('aria-pressed','false');let img=document.createElement('img');img.dataset.src=p.image;img.alt=p.title;img.loading='lazy';img.decoding='async';img.fetchPriority='low';let span=document.createElement('span');span.textContent=p.title;let strong=document.createElement('strong');strong.textContent=p.price+' ر.س';button.append(img,span,strong);button.addEventListener('click',()=>{select(p.id);document.querySelector('.active').scrollIntoView({block:'start',behavior:'smooth'})});$('products').append(button)});
 select(current.id,true);
 for(const field of ['payment','link'])$(field).addEventListener('input',()=>{sync();updateMessages()});
 $('save').onclick=()=>{sync();try{localStorage.setItem(storeKey,JSON.stringify(fields));notify('تم حفظ البيانات على جهازك.')}catch{notify('تعذر الحفظ المحلي. تبقى البيانات في الصفحة ما دامت مفتوحة.')}};
 $('clear').onclick=()=>{if(!confirm('مسح بيانات التحويل والروابط من هذه الصفحة والجهاز؟'))return;try{localStorage.removeItem(storeKey)}catch{}fields={payment:'',links:{}};select(current.id,true);notify('تم مسح الحقول.')};
 async function copy(id){let text=$(id).value;try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);notify('تم نسخ الرسالة.');return}}catch{}let ta=$(id);const preview=ta.closest("details");if(preview)preview.open=true;ta.focus();ta.select();ta.setSelectionRange(0,ta.value.length);try{if(document.execCommand('copy')){notify('تم نسخ الرسالة.');return}}catch{}notify('تم تحديد الرسالة، اضغط نسخ في جهازك.')}
-const imageFiles=new Map();
-async function prepareImage(p){try{const response=await fetch(p.image);if(!response.ok)throw Error('image');const blob=await response.blob();imageFiles.set(p.id,new File([blob],'DigitalBox-'+p.id+'.jpg',{type:'image/jpeg'}))}catch{}}
-P.forEach(prepareImage);
+const imageFiles=new Map(),pendingImages=new Map();
+function prepareImage(p){
+ if(imageFiles.has(p.id))return Promise.resolve(imageFiles.get(p.id));
+ if(pendingImages.has(p.id))return pendingImages.get(p.id);
+ const task=(async()=>{try{const response=await fetch(p.image);if(!response.ok)throw Error('image');const blob=await response.blob();const file=new File([blob],'DigitalBox-'+p.id+'.jpg',{type:'image/jpeg'});imageFiles.set(p.id,file);return file}catch{return null}finally{pendingImages.delete(p.id)}})();
+ pendingImages.set(p.id,task);return task;
+}
+function showPhotos(){
+ if(photosVisible)return;
+ photosVisible=true;
+ for(const img of document.querySelectorAll('img[data-src]')){img.hidden=false;img.src=img.dataset.src}
+ $('selected-image').src=current.image;$('selected-image').hidden=false;
+ $('show-photos').hidden=true;
+}
+$('show-photos').onclick=showPhotos;
+
 function readyMessage(id){
  if(id==='order'&&!$('payment').value.trim()){ $('settings').open=true;$('payment').focus();notify('أدخل بيانات التحويل أولًا.');return false }
  if(id==='delivery'&&!$('link').value.trim()){ $('settings').open=true;$('link').focus();notify('أدخل رابط تحميل المنتج أولًا.');return false }
@@ -74,7 +87,12 @@ function openWhatsApp(id){if(!readyMessage(id))return;location.href='https://wa.
 async function share(id){
  if(!readyMessage(id))return;
  const p=id==='offer'?P.find(x=>x.id==='complete'):current;
- const f=imageFiles.get(p.id);
+ let f=imageFiles.get(p.id);
+ if(!f&&navigator.share&&navigator.canShare){
+  notify('جاري تجهيز الصورة…');
+  f=await prepareImage(p);
+  if(f&&navigator.userActivation&&!navigator.userActivation.isActive){notify('الصورة جاهزة، اضغط «النص والصورة» مرة أخرى.');return;}
+ }
  try{if(f&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]})){
    await navigator.share({files:[f],text:$(id).value});return
  }}catch(e){if(e.name==='AbortError')return}
@@ -95,9 +113,15 @@ $('install').onclick=async()=>{
  notify('من قائمة المتصفح ⋮ اختر تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية.')
 };
 if('serviceWorker' in navigator){
- navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(async()=>{
-  await navigator.serviceWorker.ready;
-  $('offline-status').textContent='جاهز للعمل دون إنترنت ✓';
- }).catch(()=>{$('offline-status').textContent='لم يكتمل التخزين؛ أعد فتح الرابط مع الاتصال.'});
-}else{$('offline-status').textContent='هذا المتصفح لا يدعم التثبيت دون اتصال.'}
+ navigator.serviceWorker.addEventListener('message',e=>{
+  if(e.data?.type==='PHOTOS_READY')$('offline-status').textContent=e.data.complete?'جاهز للعمل دون إنترنت ✓':'الردود متاحة دون إنترنت؛ الصور بحسب اكتمال التحميل.';
+ });
+ setTimeout(()=>{
+  navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(async()=>{
+   const reg=await navigator.serviceWorker.ready;
+   $('offline-status').textContent='الردود متاحة دون إنترنت ✓';
+   reg.active?.postMessage({type:'CACHE_PHOTOS'});
+  }).catch(()=>{$('offline-status').textContent='الردود جاهزة؛ لم يكتمل التخزين دون اتصال.'});
+ },500);
+}else{$('offline-status').textContent='الردود جاهزة؛ التثبيت غير متاح في هذا المتصفح.'}
 </script></body></html>
