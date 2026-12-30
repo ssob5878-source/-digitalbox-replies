@@ -1,6 +1,6 @@
-const CACHE='digitalbox-replies-v3';
+const CACHE='digitalbox-replies-v4';
 const PREFIX='digitalbox-replies-';
-const CORE=['./start.html','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./app.css?v=3','./app.js?v=3'];
+const CORE=['./start.html','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./app.css?v=4','./invoice.js?v=4','./app.js?v=4'];
 const PHOTOS=['launch','fabric-wholesale','ecommerce-launch','smart-business-dashboard','personal-finance-system','complete'].map(p=>'./assets/'+p+'.jpg');
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);

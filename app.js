@@ -21,6 +21,7 @@ function seed(){
 }
 function validate(d){
  if(!d||d.version!==3||!Array.isArray(d.products)||!d.products.length||!Array.isArray(d.orders)||!Number.isSafeInteger(d.next)||d.next<1||!d.settings||typeof d.settings.payment!=='string'||!d.settings.links||typeof d.settings.links!=='object'||Array.isArray(d.settings.links))throw Error('النسخة غير صالحة');
+ if(d.settings.invoice!==undefined&&!validInvoiceBrand(d.settings.invoice))throw Error('هوية فاتورة غير صالحة');
  const ids=new Set();for(const p of d.products){if(!p||typeof p.id!=='string'||!/^[a-z0-9][a-z0-9-]{0,99}$/.test(p.id)||ids.has(p.id)||typeof p.title!=='string'||!p.title.trim()||typeof p.description!=='string'||!validCents(p.priceCents)||!(p.image===''||safeImage(p.image)))throw Error('بيانات منتج غير صالحة');ids.add(p.id)}
  if(Object.values(d.settings.links).some(v=>typeof v!=='string'))throw Error('روابط غير صالحة');
  const orderIds=new Set();for(const o of d.orders){
@@ -33,6 +34,7 @@ function validate(d){
   if(o.state!=='refunded'&&o.refundedAt)throw Error('حالة استرداد غير صالحة');
   if(o.paidAt&&Date.parse(o.paidAt)<Date.parse(o.createdAt))throw Error('تاريخ سداد غير صالح');
   if(o.refundedAt&&Date.parse(o.refundedAt)<Date.parse(o.paidAt))throw Error('تاريخ استرداد غير صالح');
+  if(o.invoice!==undefined&&(!['paid','delivered','refunded'].includes(o.state)||!validIssuedInvoice(o.invoice,o)))throw Error('فاتورة غير صالحة');
   orderIds.add(o.id)
  }
  return d;
@@ -103,6 +105,8 @@ function offerText(){
 function renderSettings(){
  $('payment').value=db.settings.payment;
  $('link-fields').innerHTML=db.products.map(p=>'<div class="field"><label for="link-'+esc(p.id)+'">'+esc(p.title)+'</label><input id="link-'+esc(p.id)+'" data-link="'+esc(p.id)+'" type="text" value="'+esc(db.settings.links[p.id]||'')+'" placeholder="رابط التحميل"></div>').join('')
+
+ renderInvoiceSettings();
 }
 function renderAll(){renderHome();renderProducts();renderOrders();renderCatalog();$('offer-text').textContent=offerText();if(page==='settings')renderSettings();if(detailId&&$('order-dialog').open)renderDetail()}
 function navigate(tab){
@@ -125,8 +129,9 @@ function renderDetail(){
  html+='<p class="detail-meta">استلام المبلغ: '+esc(formatDate(o.paidAt))+'</p>'+messagePanel('delivery','تسليم المنتج بعد السداد',deliveryMessage(o),p);
  if(o.state==='paid')html+='<div class="detail-section"><button class="action gold full" data-transition="delivered">✓ تأكيد إرسال المنتج للعميل</button><p class="muted hint">بعد إرسال الرابط فعليًا في واتساب.</p></div>';
  else html+='<p class="detail-meta">تم التسليم: '+esc(formatDate(o.deliveredAt))+'</p>';
+ html+='<div class="invoice-section"><h3>فاتورة المبيعات</h3><p class="muted">فاتورة PDF بالمبلغ المستلم وبيانات هذا الطلب.</p><button class="action gold full" data-invoice="'+esc(o.id)+'">'+(o.invoice?'عرض الفاتورة ومشاركتها':'إصدار فاتورة PDF')+'</button></div>';
  html+='<button class="action danger full" data-transition="refunded">تسجيل استرداد كامل المبلغ</button>';
- }else if(o.state==='refunded')html+='<p class="muted">استرداد المبلغ: '+esc(formatDate(o.refundedAt))+'</p>';
+ }else if(o.state==='refunded'){html+='<p class="muted">استرداد المبلغ: '+esc(formatDate(o.refundedAt))+'</p>';if(o.invoice)html+='<button class="action full" data-invoice="'+esc(o.id)+'">عرض الفاتورة المستردة</button>';}
  $('detail').innerHTML=html;
 }
 function transition(next){
@@ -219,6 +224,7 @@ document.addEventListener('click',e=>{
  if(b.dataset.select){selected=b.dataset.select;renderSelected(true)}
  if(b.dataset.edit)openProduct(b.dataset.edit);
  if(b.dataset.transition)transition(b.dataset.transition);
+ if(b.dataset.invoice)showInvoice(b.dataset.invoice);
  if(b.dataset.shareKind)doShare(b.dataset.shareKind,b.dataset.method);
 });
 $('close-detail').onclick=closeDetail;$('order-dialog').addEventListener('close',()=>{detailId=null});
@@ -243,4 +249,4 @@ if('serviceWorker' in navigator){
  navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='PHOTOS_READY')$('offline-status').textContent=e.data.complete?'جاهز للعمل دون إنترنت':'الإدارة متاحة دون إنترنت؛ الصور بحسب التحميل'});
  navigator.serviceWorker.register('./sw.js').then(async()=>{const reg=await navigator.serviceWorker.ready;$('offline-status').textContent='الإدارة متاحة دون إنترنت';reg.active?.postMessage({type:'CACHE_PHOTOS'});reg.update().catch(()=>{})}).catch(()=>{$('offline-status').textContent='الحفظ محلي؛ لم يكتمل التثبيت'});
 }
-renderAll();if(storageBlocked)alert('تعذر قراءة السجل المحلي. لن نستبدله تلقائيًا. يُرجى استعادة نسخة سليمة.');
+initInvoice();renderAll();if(storageBlocked)alert('تعذر قراءة السجل المحلي. لن نستبدله تلقائيًا. يُرجى استعادة نسخة سليمة.');
