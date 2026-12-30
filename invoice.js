@@ -28,26 +28,28 @@ function loadInvoiceImage(src){
  return new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(Error('تعذر قراءة الصورة'));i.src=src});
 }
 async function uploadInvoiceImage(file,key){
- if(!file)return;
+ if(!file||!isUnlocked())return;const token=SecureStore.token();
  if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>10000000)throw Error('اختر صورة PNG أو JPG أو WebP أقل من 10 ميجابايت.');
  const url=URL.createObjectURL(file);
  try{
   const im=await loadInvoiceImage(url),canvas=document.createElement('canvas'),scale=Math.min(1,420/Math.max(im.width,im.height));canvas.width=Math.max(1,Math.round(im.width*scale));canvas.height=Math.max(1,Math.round(im.height*scale));canvas.getContext('2d').drawImage(im,0,0,canvas.width,canvas.height);
-  let data=canvas.toDataURL('image/png');if(!isInvoiceImage(data))data=canvas.toDataURL('image/webp',.84);if(!isInvoiceImage(data))throw Error('حجم الصورة بعد المعالجة كبير.');invoiceDraft[key]=data;renderBrandImages();
+  let data=canvas.toDataURL('image/png');if(!isInvoiceImage(data))data=canvas.toDataURL('image/webp',.84);if(!isInvoiceImage(data))throw Error('حجم الصورة بعد المعالجة كبير.');if(isUnlocked()&&SecureStore.token()===token){invoiceDraft[key]=data;renderBrandImages();}
  }finally{URL.revokeObjectURL(url)}
 }
-function saveInvoiceBrand(){
+async function saveInvoiceBrand(){
+ if(!isUnlocked())return false;
  const b={...invoiceDraft,name:$('invoice-seller').value.trim(),phone:$('invoice-phone').value.trim()};
  if(!validInvoiceBrand(b)){alert('تحقق من بيانات هوية الفاتورة.');return false}
- if(commit(d=>{d.settings.invoice=b})){toast('تم حفظ هوية الفاتورة.');return true}return false
+ if(await commit(d=>{d.settings.invoice=b})){toast('تم حفظ هوية الفاتورة.');return true}return false
 }
-function importFatoraBrand(){
+async function importFatoraBrand(){
+ if(!isUnlocked())return;
  try{
   const raw=localStorage.getItem('fatora-pro-draft-v1'),f=raw?JSON.parse(raw):null;
   if(!f||typeof f!=='object'||!(f.sellerName||f.sellerPhone||isInvoiceImage(f.logo)||isInvoiceImage(f.signature))){alert('لم أجد هوية محفوظة في فاتورة برو داخل هذا المتصفح. يمكنك رفع الشعار والختم هنا.');return}
   if(!confirm('استيراد الاسم ورقم التواصل والشعار والختم المحفوظة في فاتورة برو؟ لن نستورد الطلبات أو الفواتير.'))return;
   invoiceDraft={name:String(f.sellerName||'Digital Box').trim().slice(0,80)||'Digital Box',phone:String(f.sellerPhone||'').trim().slice(0,40),logo:isInvoiceImage(f.logo)?f.logo:'',stamp:isInvoiceImage(f.signature)?f.signature:''};
-  $('invoice-seller').value=invoiceDraft.name;$('invoice-phone').value=invoiceDraft.phone;renderBrandImages();saveInvoiceBrand();
+  $('invoice-seller').value=invoiceDraft.name;$('invoice-phone').value=invoiceDraft.phone;renderBrandImages();await saveInvoiceBrand();
  }catch{alert('تعذر قراءة هوية فاتورة برو. يمكنك إدخالها يدويًا.')}
 }
 function invoiceData(o,b){
@@ -55,13 +57,14 @@ function invoiceData(o,b){
  return {number:o.invoice.number,orderId:o.id,issuedAt:o.invoice.issuedAt,paidAt:o.paidAt,customer:o.invoice.customer||'عميل المتجر',sellerName:o.invoice.sellerName,sellerPhone:o.invoice.sellerPhone,product:o.title,quantity:o.quantity,unitCents:o.unitCents,totalCents:o.paidCents,refunded:o.state==='refunded',refundAt:o.refundedAt||'',logo:b.logo||'./icon-192.png',stamp:b.stamp};
 }
 async function showInvoice(id){
+ if(!isUnlocked())return;
  let o=order(id);if(!o||(!paid(o)&&!(o.state==='refunded'&&o.invoice)))return;
  if(!o.invoice){
   if(!paid(o))return;
   let customer=o.customer||'';
   if(!customer){const value=prompt('اسم العميل على الفاتورة (اختياري). اتركه فارغًا للفواتير العامة.','');if(value===null)return;customer=value.trim().slice(0,80)}
   const expected=o.state;
-  if(!commit(d=>{const r=d.orders.find(x=>x.id===id);if(!r||!paid(r)||r.state!==expected)throw Error('تغيرت حالة السداد. أعد فتح الطلب.');if(!r.invoice){const b=invoiceBrand(d);r.invoice={number:invoiceNumber(r),issuedAt:new Date().toISOString(),sellerName:b.name,sellerPhone:b.phone,customer}}}))return;
+  if(!await commit(d=>{const r=d.orders.find(x=>x.id===id);if(!r||!paid(r)||r.state!==expected)throw Error('تغيرت حالة السداد. أعد فتح الطلب.');if(!r.invoice){const b=invoiceBrand(d);r.invoice={number:invoiceNumber(r),issuedAt:new Date().toISOString(),sellerName:b.name,sellerPhone:b.phone,customer}}}))return;
   o=order(id);
  }
  const ticket=++invoiceTicket,data=invoiceData(o,invoiceBrand());invoiceFile=null;
@@ -71,12 +74,12 @@ async function showInvoice(id){
  const preview=$('invoice-canvas'),ctx=preview.getContext('2d');ctx.clearRect(0,0,preview.width,preview.height);
  try{
   const [logo,stamp]=await Promise.all([loadInvoiceImage(data.logo).catch(()=>null),data.stamp?loadInvoiceImage(data.stamp).catch(()=>null):null]);
-  if(ticket!==invoiceTicket)return;
+  if(ticket!==invoiceTicket||!isUnlocked())return;
   drawInvoice(preview,data,logo,stamp);
   const jpg=await new Promise((resolve,reject)=>preview.toBlob(b=>b?resolve(b):reject(Error('تعذر إنشاء الصورة')),'image/jpeg',.93));
-  if(ticket!==invoiceTicket)return;
+  if(ticket!==invoiceTicket||!isUnlocked())return;
   const pdf=makeInvoicePdf(new Uint8Array(await jpg.arrayBuffer()),preview.width,preview.height);
-  if(ticket!==invoiceTicket)return;
+  if(ticket!==invoiceTicket||!isUnlocked())return;
   invoiceFile=new File([pdf],data.number+'.pdf',{type:'application/pdf'});
   $('invoice-progress').textContent=data.number+' · '+(data.refunded?'مستردة بالكامل':'مدفوعة بالكامل');
   for(const key of ['invoice-share','invoice-download','invoice-print'])$(key).disabled=false;
@@ -146,7 +149,7 @@ function makeInvoicePdf(jpeg,width,height){
  return new Blob(parts,{type:'application/pdf'});
 }
 function invoiceDownload(){
- if(!invoiceFile)return;const url=URL.createObjectURL(invoiceFile),a=document.createElement('a');a.href=url;a.download=invoiceFile.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),12000);
+ if(!invoiceFile||!isUnlocked())return;const url=URL.createObjectURL(invoiceFile),a=document.createElement('a');a.href=url;a.download=invoiceFile.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),12000);
 }
 function initInvoice(){
  $('invoice-settings').onsubmit=e=>{e.preventDefault();saveInvoiceBrand()};
@@ -159,9 +162,10 @@ function initInvoice(){
  $('invoice-dialog').addEventListener('close',()=>{++invoiceTicket;invoiceFile=null});
  $('invoice-download').onclick=invoiceDownload;
  $('invoice-share').onclick=async()=>{
-  if(!invoiceFile)return;
+  if(!invoiceFile||!isUnlocked())return;
   try{if(navigator.share&&navigator.canShare?.({files:[invoiceFile]})){await navigator.share({files:[invoiceFile]});return}}catch(e){if(e.name==='AbortError')return}
-  invoiceDownload();alert('نزّلنا الفاتورة. أرفق ملف PDF في واتساب يدويًا.');
+  if(!isUnlocked())return;invoiceDownload();alert('نزّلنا الفاتورة. أرفق ملف PDF في واتساب يدويًا.');
  };
- $('invoice-print').onclick=()=>{if(invoiceFile)window.print()};
+ $('invoice-print').onclick=()=>{if(invoiceFile&&isUnlocked())window.print()};
 }
+

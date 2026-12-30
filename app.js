@@ -16,7 +16,7 @@ const safeImage=v=>typeof v==='string'&&DEFAULT_PRODUCTS.some(p=>p.image===v);
 const validLink=v=>{if(!v)return true;try{return ['https:','http:'].includes(new URL(v).protocol)}catch{return false}};
 function seed(){
  let legacy={payment:'',links:{}};
- try{const old=JSON.parse(localStorage.getItem(LEGACY)||'null');if(old&&typeof old.payment==='string'&&old.links&&typeof old.links==='object')legacy=old}catch{}
+ const previous=localStorage.getItem(LEGACY);if(previous!==null){const old=JSON.parse(previous);if(!old||typeof old.payment!=='string'||!old.links||typeof old.links!=='object'||Array.isArray(old.links))throw Error('تعذر قراءة بيانات الردود القديمة؛ لم يتم حذفها.');legacy=old}
  return {version:3,next:1,products:DEFAULT_PRODUCTS.map(p=>({...p,priceCents:cents(p.price)})),orders:[],settings:{payment:legacy.payment,links:{...legacy.links}}};
 }
 function validate(d){
@@ -39,23 +39,26 @@ function validate(d){
  }
  return d;
 }
-let db=seed(),storageBlocked=false;
-function readSaved(){
- const raw=localStorage.getItem(KEY);
- return raw?validate(JSON.parse(raw)):seed();
-}
-try{db=readSaved()}catch{storageBlocked=true}
-let page='home',selected=db.products[0].id,photos=false,detailId=null,editId=null,timer;
-function toast(t){$('status').textContent=t;$('status').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('status').hidden=true,3500)}
-function commit(fn){
+let db=null,page='home',selected=null,photos=false,detailId=null,editId=null,timer;
+let unlocked=false,submitBusy=false,commitBusy=false,sessionDeadline=0,idleTimer=null,unlockFailures=0,nextAttempt=0,restoreRaw=null;
+const IDLE_MS=5*60*1000;
+const normPass=v=>/^[0-9٠-٩۰-۹]+$/.test(v)?v.replace(/[٠-٩]/g,x=>String(x.charCodeAt(0)-1632)).replace(/[۰-۹]/g,x=>String(x.charCodeAt(0)-1776)):v;
+const isUnlocked=()=>unlocked&&SecureStore.active();
+function readLegacy(){const raw=localStorage.getItem(KEY);return raw!==null?validate(JSON.parse(raw)):validate(seed())}
+function clearLegacy(){localStorage.removeItem(KEY);localStorage.removeItem(LEGACY)}
+function toast(t){if(!isUnlocked())return;$('status').textContent=t;$('status').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('status').hidden=true,4000)}
+async function commit(fn){
+ if(!isUnlocked()||commitBusy)return false;
+ commitBusy=true;const token=SecureStore.token();
  try{
-  if(storageBlocked)throw Error('تعذر قراءة السجل المحفوظ. استعد نسخة سليمة قبل التعديل.');
-  const next=clone(readSaved());fn(next);validate(next);
-  localStorage.setItem(KEY,JSON.stringify(next));db=next;renderAll();return true;
- }catch(e){alert(e.message||'تعذر حفظ التغيير. لم يُسجل الطلب.');return false}
+  const next=await SecureStore.mutate(fn,validate);
+  if(!isUnlocked()||SecureStore.token()!==token)return false;
+  db=next;renderAll();return true;
+ }catch(e){if(isUnlocked())alert(e.message||'تعذر حفظ التغيير. لم يُسجل الطلب.');return false}
+ finally{commitBusy=false}
 }
-function product(id=selected){return db.products.find(p=>p.id===id)}
-function order(id=detailId){return db.orders.find(o=>o.id===id)}
+function product(id=selected){return db?.products.find(p=>p.id===id)}
+function order(id=detailId){return db?.orders.find(o=>o.id===id)}
 function createId(d){let id;do{id='DB-'+String(d.next++).padStart(4,'0')}while(d.orders.some(o=>o.id===id));return id}
 function paid(o){return o.state==='paid'||o.state==='delivered'}
 function net(period){
@@ -107,8 +110,9 @@ function renderSettings(){
  $('link-fields').innerHTML=db.products.map(p=>'<div class="field"><label for="link-'+esc(p.id)+'">'+esc(p.title)+'</label><input id="link-'+esc(p.id)+'" data-link="'+esc(p.id)+'" type="text" value="'+esc(db.settings.links[p.id]||'')+'" placeholder="رابط التحميل"></div>').join('')
 
  renderInvoiceSettings();
+ $('legacy-recover').hidden=!db.legacyRecovery;
 }
-function renderAll(){renderHome();renderProducts();renderOrders();renderCatalog();$('offer-text').textContent=offerText();if(page==='settings')renderSettings();if(detailId&&$('order-dialog').open)renderDetail()}
+function renderAll(){if(!isUnlocked())return;renderHome();renderProducts();renderOrders();renderCatalog();$('offer-text').textContent=offerText();if(page==='settings')renderSettings();if(detailId&&$('order-dialog').open)renderDetail()}
 function navigate(tab){
  page=tab;for(const el of document.querySelectorAll('.page'))el.hidden=el.id!==tab;
  for(const b of document.querySelectorAll('nav button')){if(b.dataset.page===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
@@ -134,14 +138,14 @@ function renderDetail(){
  }else if(o.state==='refunded'){html+='<p class="muted">استرداد المبلغ: '+esc(formatDate(o.refundedAt))+'</p>';if(o.invoice)html+='<button class="action full" data-invoice="'+esc(o.id)+'">عرض الفاتورة المستردة</button>';}
  $('detail').innerHTML=html;
 }
-function transition(next){
+async function transition(next){
  const o=order();if(!o)return;
  const allowed={pending:['paid','canceled'],paid:['delivered','refunded'],delivered:['refunded']};
  if(!allowed[o.state]?.includes(next))return;
  const prompts={paid:'هل تحققت من استلام كامل مبلغ '+money(o.totalCents)+'؟',canceled:'إلغاء هذا الطلب غير المدفوع؟',delivered:'هل أرسلت رابط المنتج للعميل فعليًا؟',refunded:'هل أعدت كامل مبلغ '+money(o.totalCents)+' للعميل؟'};
  if(!confirm(prompts[next]))return;
  const now=new Date().toISOString(),id=o.id,expected=o.state;
- if(commit(d=>{
+ if(await commit(d=>{
    const r=d.orders.find(x=>x.id===id);if(!r||r.state!==expected)throw Error('تغيرت حالة الطلب مسبقًا. أعد فتحه.');
    if(next==='delivered'&&!d.settings.links[r.productId]?.trim())throw Error('احفظ رابط التحميل أولًا.');
    r.state=next;if(next==='paid'){r.paidAt=now;r.paidCents=r.totalCents}
@@ -160,6 +164,7 @@ function ready(kind,o){
  return true
 }
 async function copyText(text){
+ if(!isUnlocked())return false;
  try{if(navigator.clipboard&&isSecureContext){await navigator.clipboard.writeText(text);toast('تم نسخ النص.');return true}}catch{}
  const ta=document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;top:0;left:0;opacity:.01';const parent=$('order-dialog').open?$('order-dialog'):document.body;parent.append(ta);ta.focus();ta.select();let ok=false;try{ok=document.execCommand('copy')}catch{}ta.remove();if(ok)toast('تم نسخ النص.');else alert('تعذر النسخ. استخدم معاينة الرسالة للنسخ يدويًا.');return ok
 }
@@ -172,53 +177,60 @@ function prepareImage(p){
  imageTasks.set(p.id,task);return task
 }
 async function shareImage(p,text){
+ if(!isUnlocked())return;const token=SecureStore.token();
  if(!safeImage(p?.image)||!navigator.share||!navigator.canShare){await copyText(text);alert('انسخ النص وأرفق صورة المنتج يدويًا من تبويب الردود.');return}
- const f=imageFiles.get(p.id)||await prepareImage(p);
+ const f=imageFiles.get(p.id)||await prepareImage(p);if(!isUnlocked()||SecureStore.token()!==token)return;
  if(!f||!navigator.canShare({files:[f]})){await copyText(text);alert('مشاركة الصورة غير مدعومة على هذا الجهاز.');return}
  if(navigator.userActivation&&!navigator.userActivation.isActive){alert('الصورة جاهزة. اضغط «النص والصورة» مرة ثانية.');return}
  try{await navigator.share({files:[f],text})}catch(e){if(e.name!=='AbortError'){await copyText(text);alert('تمت محاولة نسخ النص؛ أرفق الصورة يدويًا.')}} 
 }
-function whatsapp(text){location.href='https://wa.me/?text='+encodeURIComponent(text)}
+function whatsapp(text){if(!isUnlocked())return;location.href='https://wa.me/?text='+encodeURIComponent(text)}
 function doShare(kind,method){
  const o=order();if(!o||!ready(kind,o))return;
  const text=kind==='order'?orderMessage(o):deliveryMessage(o);
  if(method==='wa')whatsapp(text);else if(method==='copy')copyText(text);else shareImage(product(o.productId),text)
 }
 function download(name,text,type){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([text],{type}));a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
-function backup(){download('DigitalBox-backup-'+dateKey()+'.json',JSON.stringify(db,null,2),'application/json')}
+function backup(){if(commitBusy||submitBusy){alert('انتظر اكتمال حفظ البيانات أولًا.');return}try{download('DigitalBox-encrypted-'+dateKey()+'.dbx.json',SecureStore.encryptedBackup(),'application/json')}catch(e){alert(e.message||'تعذر تنزيل النسخة المشفرة.')}}
 function csv(){
+ if(!isUnlocked()||!confirm('ملف CSV غير مشفر وقد يحتوي أسماء العملاء والمبالغ. هل تريد تصديره؟'))return;
  const rows=[['رقم الطلب','تاريخ الطلب','المنتج','العميل','العدد','سعر الوحدة','الإجمالي','الحالة','تاريخ السداد','تاريخ الاسترداد','تاريخ التسليم','المبلغ المستلم','المبلغ المسترد'],...sortedOrders().map(o=>[o.id,o.createdAt,o.title,o.customer,o.quantity,o.unitCents/100,o.totalCents/100,STATES[o.state],o.paidAt||'',o.refundedAt||'',o.deliveredAt||'',(o.paidCents||0)/100,o.refundedAt?o.paidCents/100:0])];
  const field=v=>'"'+String(v??'').replace(/^([\s]*[=+@-])/,"'$1").replaceAll('"','""')+'"';
  download('DigitalBox-orders-'+dateKey()+'.csv','\uFEFF'+rows.map(r=>r.map(field).join(',')).join('\r\n'),'text/csv;charset=utf-8')
 }
-$('order-form').onsubmit=e=>{
- e.preventDefault();const qty=Number($('quantity').value),unit=cents($('unit-price').value),p=product(),customer=$('customer').value.trim();if(!Number.isInteger(qty)||qty<1||qty>100||!validCents(unit)||!p)return;
- let id;if(commit(d=>{if(!d.products.some(x=>x.id===p.id))throw Error('المنتج لم يعد موجودًا');id=createId(d);d.orders.push({id,productId:p.id,title:p.title,customer,quantity:qty,unitCents:unit,totalCents:qty*unit,state:'pending',createdAt:new Date().toISOString(),paidCents:0})})){
+$('order-form').onsubmit=async e=>{
+ e.preventDefault();if(!isUnlocked()||commitBusy)return;const qty=Number($('quantity').value),unit=cents($('unit-price').value),p=product(),customer=$('customer').value.trim();if(!Number.isInteger(qty)||qty<1||qty>100||!validCents(unit)||!p)return;
+ let id;if(await commit(d=>{if(!d.products.some(x=>x.id===p.id))throw Error('المنتج لم يعد موجودًا');id=createId(d);d.orders.push({id,productId:p.id,title:p.title,customer,quantity:qty,unitCents:unit,totalCents:qty*unit,state:'pending',createdAt:new Date().toISOString(),paidCents:0})})){
   $('customer').value='';$('quantity').value=1;renderSelected(true);navigate('orders');$('filter').value='all';$('search').value='';renderOrders();openDetail(id);
  }
 };
-$('product-form').onsubmit=e=>{
- e.preventDefault();const title=$('edit-title').value.trim(),priceCents=cents($('edit-price').value),description=$('edit-description').value.trim(),link=$('edit-link').value.trim(),id=editId;
+$('product-form').onsubmit=async e=>{
+ e.preventDefault();if(!isUnlocked()||commitBusy)return;const title=$('edit-title').value.trim(),priceCents=cents($('edit-price').value),description=$('edit-description').value.trim(),link=$('edit-link').value.trim(),id=editId;
  if(!title||!validCents(priceCents)||!validLink(link)){alert('تحقق من اسم المنتج والسعر ورابط التحميل.');return}
- if(commit(d=>{
+ if(await commit(d=>{
    let p=id?d.products.find(x=>x.id===id):null;
    if(id&&!p)throw Error('المنتج غير موجود.');
    if(!p){p={id:'custom-'+(globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2)),image:''};d.products.push(p)}
    Object.assign(p,{title,priceCents,description});d.settings.links[p.id]=link;
  })){$('product-dialog').close();renderSelected(true);toast('تم حفظ المنتج.')}
 };
-$('settings-form').onsubmit=e=>{
- e.preventDefault();const payment=$('payment').value,links={};for(const input of document.querySelectorAll('[data-link]')){const v=input.value.trim(),id=input.dataset.link;if(v!==db.settings.links[id]&&!validLink(v)){alert('تحقق من رابط تحميل المنتج؛ يجب أن يبدأ بـ https:// أو http://');input.focus();return}links[id]=v}
- if(commit(d=>{d.settings.payment=payment;Object.assign(d.settings.links,links)}))toast('تم حفظ الإعدادات على هذا الجهاز.');
+$('settings-form').onsubmit=async e=>{
+ e.preventDefault();if(!isUnlocked()||commitBusy)return;const payment=$('payment').value,links={};for(const input of document.querySelectorAll('[data-link]')){const v=input.value.trim(),id=input.dataset.link;if(v!==db.settings.links[id]&&!validLink(v)){alert('تحقق من رابط تحميل المنتج؛ يجب أن يبدأ بـ https:// أو http://');input.focus();return}links[id]=v}
+ if(await commit(d=>{d.settings.payment=payment;Object.assign(d.settings.links,links)}))toast('تم حفظ الإعدادات على هذا الجهاز.');
 };
 $('restore').onchange=async e=>{
- const file=e.target.files?.[0];if(!file)return;
- try{if(file.size>15*1024*1024)throw Error('النسخة كبيرة جدًا');const d=validate(JSON.parse(await file.text()));if(!confirm('استبدال السجل والإعدادات الحالية بالنسخة المختارة؟ احفظ نسخة من السجل الحالي أولًا.'))return;
- localStorage.setItem(KEY,JSON.stringify(d));db=d;storageBlocked=false;selected=db.products[0].id;renderAll();renderSelected(true);toast('تمت استعادة النسخة.');
+ const file=e.target.files?.[0];if(!file||!isUnlocked())return;const token=SecureStore.token();
+ try{
+  if(file.size>20*1024*1024)throw Error('النسخة كبيرة جدًا');
+  const rawFile=await file.text();if(!isUnlocked()||SecureStore.token()!==token)return;
+  if(SecureStore.isEncrypted(rawFile)){restoreRaw=rawFile;$('restore-pass').value='';$('restore-message').textContent='';$('restore-dialog').showModal();return}
+  const d=validate(JSON.parse(rawFile));
+  if(!confirm('هذه نسخة قديمة غير مشفرة. هل تريد استعادتها وتشفيرها داخل التطبيق؟ ستظل النسخة الأصلية على جهازك غير مشفرة.'))return;
+  if(await commit(()=>d)){selected=db.products[0].id;renderAll();renderSelected(true);toast('تمت استعادة النسخة وتشفيرها.')}
  }catch(err){alert('تعذرت الاستعادة: '+err.message)}finally{e.target.value=''}
 };
 document.addEventListener('click',e=>{
- const b=e.target.closest('button');if(!b)return;
+ const b=e.target.closest('button');if(!b||!isUnlocked())return;
  if(b.dataset.page)navigate(b.dataset.page);
  if(b.dataset.order)openDetail(b.dataset.order);
  if(b.dataset.select){selected=b.dataset.select;renderSelected(true)}
@@ -239,7 +251,7 @@ $('catalog-shortcut').onclick=()=>navigate('catalog');
 $('filter').onchange=$('search').oninput=renderOrders;$('quantity').oninput=$('unit-price').oninput=updateDraft;
 $('offer-wa').onclick=()=>whatsapp(offerText());$('offer-copy').onclick=()=>copyText(offerText());$('offer-share').onclick=()=>shareImage(product('complete'),offerText());
 $('backup').onclick=backup;$('export').onclick=csv;
-window.addEventListener('storage',e=>{if(e.key===KEY){try{db=readSaved();storageBlocked=false;renderAll()}catch{storageBlocked=true;toast('تعذر قراءة السجل المحدث.')}}});
+window.addEventListener('storage',e=>{if(e.key===SecureStore.STORAGE||e.key===null||e.key===KEY||e.key===LEGACY){if(isUnlocked())lockApp('تغير السجل في نافذة أخرى. افتحه مجددًا.');else refreshGate();}});
 let deferredInstall;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e});
 if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('install').hidden=true;
@@ -249,4 +261,147 @@ if('serviceWorker' in navigator){
  navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='PHOTOS_READY')$('offline-status').textContent=e.data.complete?'جاهز للعمل دون إنترنت':'الإدارة متاحة دون إنترنت؛ الصور بحسب التحميل'});
  navigator.serviceWorker.register('./sw.js').then(async()=>{const reg=await navigator.serviceWorker.ready;$('offline-status').textContent='الإدارة متاحة دون إنترنت';reg.active?.postMessage({type:'CACHE_PHOTOS'});reg.update().catch(()=>{})}).catch(()=>{$('offline-status').textContent='الحفظ محلي؛ لم يكتمل التثبيت'});
 }
-initInvoice();renderAll();if(storageBlocked)alert('تعذر قراءة السجل المحلي. لن نستبدله تلقائيًا. يُرجى استعادة نسخة سليمة.');
+initInvoice();initVaultUI();
+
+
+// ---- PIN / passphrase gate, activity timer and secure recovery ----
+function refreshGate(message=''){
+ let exists=false;
+ try{exists=SecureStore.exists()}catch{message='التخزين المحلي غير متاح. افتح التطبيق في متصفح يسمح بالتخزين.'}
+ $('vault-heading').textContent=exists?'فتح إدارة الطلبات':'تأمين إدارة الطلبات';
+ $('vault-subtitle').textContent=exists?'Digital Box · السجل مقفل':'Digital Box · تشفير بياناتك الحالية';
+ $('vault-submit').textContent=exists?'فتح التطبيق':'تفعيل الحماية';
+ $('vault-confirm-field').hidden=exists;$('vault-confirm').required=!exists;
+ $('vault-pass').autocomplete=exists?'current-password':'new-password';
+ $('vault-backup').hidden=!exists;
+ $('vault-hint').textContent=exists?'القفل التلقائي بعد 5 دقائق. لا يمكن استرداد الرمز إذا نسيته.':'اختر 8 أرقام عشوائية على الأقل أو عبارة مرور قوية من 12 حرفًا فأكثر. أغلق أي نسخة قديمة مفتوحة أولًا. سنشفّر بياناتك الحالية قبل إزالة التخزين القديم.';
+ if(!SecureStore.cryptoReady()){message='التشفير غير متاح. استخدم متصفحًا حديثًا عبر HTTPS.';$('vault-submit').disabled=true}
+ else $('vault-submit').disabled=submitBusy;
+ $('vault-message').textContent=message;
+}
+function updateActivity(){
+ if(!isUnlocked())return;
+ sessionDeadline=Date.now()+IDLE_MS;clearTimeout(idleTimer);idleTimer=setTimeout(checkIdle,IDLE_MS);
+}
+function checkIdle(){
+ if(!isUnlocked())return;
+ const rest=sessionDeadline-Date.now();if(rest<=0)lockApp('تم القفل تلقائيًا بعد 5 دقائق من عدم الاستخدام.');else{clearTimeout(idleTimer);idleTimer=setTimeout(checkIdle,rest)}
+}
+function clearPrivateUI(){
+ // Do not leave rendered values, invoice data, or draft objects behind a visual overlay.
+ for(const name of ['recent-orders','product-performance','order-list','catalog-list','products','detail','link-fields','selected-title','selected-price','selected-description','offer-text','draft-total','today-total','month-total','paid-count','pending-count','ready-count','invoice-progress','restore-message','change-message']){
+  const el=$(name);if(el)el.textContent='';
+ }
+ for(const name of ['payment','customer','quantity','unit-price','search','edit-title','edit-price','edit-description','edit-link','invoice-seller','invoice-phone','invoice-logo','invoice-stamp','restore','restore-pass','old-pass','new-pass','new-confirm']){
+  const el=$(name);if(el)el.value='';
+ }
+ for(const name of ['selected-image','invoice-logo-preview','invoice-stamp-preview']){
+  const el=$(name);if(el){el.removeAttribute('src');el.hidden=true;el.alt=''}
+ }
+ $('download-image').removeAttribute('href');$('download-image').hidden=true;
+ $('invoice-canvas').getContext('2d')?.clearRect(0,0,$('invoice-canvas').width,$('invoice-canvas').height);
+ for(const key of ['invoice-share','invoice-download','invoice-print'])$(key).disabled=true;
+ invoiceDraft={...DEFAULT_INVOICE_BRAND};invoiceFile=null;invoiceTicket++;
+ restoreRaw=null;detailId=null;editId=null;selected=null;db=null;
+}
+function lockApp(reason='تم قفل التطبيق.'){
+ if(!unlocked&&!SecureStore.active())return;
+ unlocked=false;SecureStore.lock();clearTimeout(idleTimer);
+ $('app-main').hidden=$('app-nav').hidden=true;
+ for(const id of ['order-dialog','product-dialog','invoice-dialog','restore-dialog','change-dialog'])if($(id).open)$(id).close();
+ clearPrivateUI();$('status').hidden=true;$('status').textContent='';clearTimeout(timer);
+ $('vault-gate').hidden=false;$('vault-pass').value=$('vault-confirm').value='';
+ refreshGate(reason);$('vault-pass').focus();
+}
+function openApp(data){
+ db=data;unlocked=true;selected=db.products[0].id;photos=false;detailId=null;editId=null;page='home';
+ $('customer').value='';$('quantity').value='1';$('unit-price').value='';$('filter').value='all';$('search').value='';$('show-photos').textContent='عرض الصور';
+ $('invoice-logo-preview').hidden=false;$('invoice-logo-preview').alt='شعار المتجر';$('invoice-stamp-preview').alt='الختم';
+ $('vault-gate').hidden=true;$('app-main').hidden=$('app-nav').hidden=false;
+ renderAll();renderSelected(true);navigate('home');updateActivity();
+}
+function verifyLegacyResidue(data){
+ // Normal migration removes both keys. If an older tab or interrupted migration left a copy,
+ // remove it only when it demonstrably matches the decrypted data; do not discard divergent data.
+ const latest=localStorage.getItem(KEY),legacy=localStorage.getItem(LEGACY);
+ if(latest===null&&legacy===null)return true;
+ let matches=false;
+ try{
+  if(latest!==null){matches=JSON.stringify(validate(JSON.parse(latest)))===JSON.stringify(data)}
+  else {const old=JSON.parse(legacy);matches=old?.payment===data.settings.payment&&JSON.stringify(old?.links)===JSON.stringify(data.settings.links)}
+ }catch{}
+ if(matches){clearLegacy();return true}
+ return false;
+}
+function initVaultUI(){
+ refreshGate();
+ $('vault-form').onsubmit=async e=>{
+  e.preventDefault();if(submitBusy||Date.now()<nextAttempt)return;
+  const pass=normPass($('vault-pass').value),confirmPass=normPass($('vault-confirm').value);$('vault-pass').value=$('vault-confirm').value='';
+  let exists;
+  try{exists=SecureStore.exists()}catch{refreshGate('تعذر الوصول إلى التخزين المحلي.');return}
+  if(!exists&&(!SecureStore.validPass(pass)||pass!==confirmPass)){refreshGate(pass!==confirmPass?'رمزا المرور غير متطابقين.':'اختر 8 أرقام عشوائية على الأقل أو عبارة مرور من 12 حرفًا.');return}
+  submitBusy=true;$('vault-submit').disabled=true;$('vault-message').textContent=exists?'جاري فتح السجل المشفر…':'جاري تشفير البيانات والتحقق منها…';
+  try{
+   // Capture the exact legacy records, and only remove them if unchanged.
+   const beforeKey=localStorage.getItem(KEY),beforeLegacy=localStorage.getItem(LEGACY);
+   const data=exists?await SecureStore.unlock(pass,validate):await SecureStore.create(pass,readLegacy,validate,()=>{
+    if(localStorage.getItem(KEY)===beforeKey&&localStorage.getItem(LEGACY)===beforeLegacy)clearLegacy()
+   });
+   if(!verifyLegacyResidue(data)){
+    // Preserve a divergent plaintext old copy by encrypting it before cleanup.
+    const oldKey=localStorage.getItem(KEY),oldLegacy=localStorage.getItem(LEGACY);
+    if(!confirm('وجدت بيانات من نسخة قديمة مفتوحة في نافذة أخرى. سنحفظ نسخة استرداد مشفرة منها داخل السجل قبل إزالة النسخة غير المشفرة. هل تتابع؟')){SecureStore.lock();throw Error('أغلق النوافذ القديمة ثم أعد فتح التطبيق لإكمال الحماية.')}
+    const recovered=await SecureStore.mutate(d=>{d.legacyRecovery={savedAt:new Date().toISOString(),database:oldKey,replies:oldLegacy};return d},validate);
+    if(localStorage.getItem(KEY)!==oldKey||localStorage.getItem(LEGACY)!==oldLegacy){SecureStore.lock();throw Error('تغيرت البيانات القديمة. أغلق النوافذ القديمة ثم أعد المحاولة.')}
+    clearLegacy();unlockFailures=0;openApp(recovered);toast('حُفظت نسخة استرداد قديمة داخل النسخة الاحتياطية المشفرة.');return
+   }
+   unlockFailures=0;nextAttempt=0;openApp(data);if(!exists)toast('تم تشفير البيانات والتحقق منها بنجاح.');
+  }catch(err){SecureStore.lock();if(exists){unlockFailures++;nextAttempt=Date.now()+Math.min(10000,1000*unlockFailures);setTimeout(()=>{if(!isUnlocked())$('vault-pass').focus()},Math.min(10000,1000*unlockFailures))}refreshGate(err.message||'تعذر فتح السجل. لم نحذف البيانات القديمة.')}
+  finally{submitBusy=false;if(!isUnlocked())$('vault-submit').disabled=!SecureStore.cryptoReady()}
+ };
+ $('vault-backup').onclick=backup;$('lock-now').onclick=()=>lockApp();
+ for(const type of ['pointerdown','keydown','input','wheel','touchstart'])document.addEventListener(type,e=>{if(e.isTrusted&&isUnlocked()){if(Date.now()>=sessionDeadline)checkIdle();else updateActivity()}},{passive:true,capture:true});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkIdle()});
+ window.addEventListener('pagehide',()=>{if(isUnlocked())lockApp('أُغلق التطبيق. يرجى إدخال رمز المرور.');else SecureStore.lock()});
+ window.addEventListener('pageshow',()=>{if(isUnlocked())checkIdle();else refreshGate()});
+ $('restore-close').onclick=()=>$('restore-dialog').close();
+ $('restore-dialog').addEventListener('close',()=>{restoreRaw=null;$('restore-pass').value=''});
+ $('restore-form').onsubmit=async e=>{
+  e.preventDefault();if(!isUnlocked()||!restoreRaw)return;
+  const pass=normPass($('restore-pass').value),raw=restoreRaw,token=SecureStore.token();$('restore-pass').value='';$('restore-submit').disabled=true;$('restore-message').textContent='جاري التحقق…';
+  try{
+   const data=await SecureStore.readBackup(raw,pass,validate);
+   if(!isUnlocked()||SecureStore.token()!==token)return;
+   if(!confirm('استبدال الطلبات والإعدادات الحالية بالنسخة المختارة؟ تحقق من أنك حفظت نسخة احتياطية من السجل الحالي.'))return;
+   if(await commit(()=>data)){$('restore-dialog').close();selected=db.products[0].id;renderAll();renderSelected(true);toast('تمت استعادة النسخة وتشفيرها بالرمز الحالي.')}
+  }catch(err){if(isUnlocked())$('restore-message').textContent=err.message}finally{$('restore-submit').disabled=false}
+ };
+ $('legacy-recover').onclick=async()=>{
+  if(!isUnlocked()||!db.legacyRecovery)return;
+  if(!confirm('احفظ نسخة مشفرة من السجل الحالي قبل الاسترجاع. هل تريد استعادة النسخة القديمة؟'))return;
+  try{
+   const saved=db.legacyRecovery;
+   if(saved.database!==null){
+    const older=validate(JSON.parse(saved.database));
+    if(await commit(()=>older)){selected=db.products[0].id;renderAll();renderSelected(true);toast('تمت استعادة السجل القديم مشفرًا.')}
+   }else if(saved.replies!==null){
+    const legacy=JSON.parse(saved.replies);
+    if(typeof legacy?.payment!=='string'||!legacy.links||typeof legacy.links!=='object'||Array.isArray(legacy.links))throw Error('النسخة القديمة غير صالحة.');
+    if(await commit(d=>{d.settings.payment=legacy.payment;d.settings.links={...legacy.links};delete d.legacyRecovery;return d})){toast('تمت استعادة إعدادات الردود مشفرة.')}
+   }
+  }catch(err){alert(err.message)}
+ };
+ $('change-pass').onclick=()=>{if(isUnlocked()){$('change-message').textContent='';$('change-form').reset();$('change-dialog').showModal()}};
+ $('change-close').onclick=()=>$('change-dialog').close();
+ $('change-dialog').addEventListener('close',()=>$('change-form').reset());
+ $('change-form').onsubmit=async e=>{
+  e.preventDefault();if(!isUnlocked()||commitBusy)return;
+  const old=normPass($('old-pass').value),next=normPass($('new-pass').value),confirmNext=normPass($('new-confirm').value);$('change-form').reset();
+  if(next!==confirmNext||!SecureStore.validPass(next)){$('change-message').textContent='الرمزان غير متطابقين أو أن الرمز الجديد ضعيف.';return}
+  $('change-submit').disabled=true;commitBusy=true;$('change-message').textContent='جاري إعادة التشفير…';
+  try{await SecureStore.changePass(old,next,validate);if(isUnlocked())lockApp('تم تغيير رمز المرور. أدخل الرمز الجديد.')}
+  catch(err){if(isUnlocked())$('change-message').textContent=err.message}
+  finally{$('change-submit').disabled=false;commitBusy=false}
+ };
+}

@@ -8,7 +8,8 @@
    if(meta)meta.setAttribute('content',colors[theme]);
    if(save)try{localStorage.setItem(key,theme)}catch{}
  }
- apply(root.dataset.theme,false);
+ let initial=root.dataset.theme;try{initial=localStorage.getItem(key)||initial}catch{}apply(initial,false);
  control.addEventListener('change',()=>apply(control.value,true));
  window.addEventListener('storage',e=>{if(e.key===key)apply(e.newValue,false)});
 })();
+
