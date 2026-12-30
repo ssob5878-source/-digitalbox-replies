@@ -1,6 +1,6 @@
-const CACHE='digitalbox-replies-v5';
+const CACHE='digitalbox-replies-v5.1';
 const PREFIX='digitalbox-replies-';
-const CORE=['./start.html','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./app.css?v=5','./theme.js?v=5','./invoice.js?v=5','./app.js?v=5'];
+const CORE=['./start.html','./index.html','./manifest.webmanifest?v=5.1','./icon-192.png','./icon-512.png','./app.css?v=5','./theme.js?v=5','./invoice.js?v=5','./app.js?v=5'];
 const PHOTOS=['launch','fabric-wholesale','ecommerce-launch','smart-business-dashboard','personal-finance-system','complete'].map(p=>'./assets/'+p+'.jpg');
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
@@ -27,7 +27,7 @@ self.addEventListener('message',event=>{
 });
 self.addEventListener('fetch',event=>{
  const req=event.request,url=new URL(req.url);
- if(req.method!=='GET'||url.origin!==self.location.origin||!url.href.startsWith(self.registration.scope))return;
+ if(req.method!=='GET'||url.origin!==self.location.origin||!url.href.startsWith(self.registration.scope)||!url.pathname.startsWith('/-digitalbox-replies/'))return;
  event.respondWith((async()=>{
   const cache=await caches.open(CACHE);
   if(req.mode==='navigate')return (await cache.match('./start.html'))||fetch(req);

@@ -1,9 +1,9 @@
 {
-  "id": "./",
+  "id": "/-digitalbox-replies/",
   "name": "Digital Box | إدارة الطلبات",
-  "short_name": "ردود Digital Box",
-  "start_url": "./start.html",
-  "scope": "./",
+  "short_name": "إدارة الطلبات",
+  "start_url": "/-digitalbox-replies/start.html",
+  "scope": "/-digitalbox-replies/",
   "display": "standalone",
   "lang": "ar",
   "dir": "rtl",
