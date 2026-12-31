@@ -117,3 +117,26 @@ dialog::backdrop{background:#070b19bb;backdrop-filter:blur(5px)}
 @media(max-width:390px){.vault-card{padding:24px 18px 20px}.vault-stack{gap:14px}.accent-swatch{width:35px;height:35px}.accent-swatch span{width:23px;height:23px}.lock-palette{gap:2px;padding:4px 6px}.hero{padding:20px 16px}.panel{padding:15px}}
 @media(prefers-reduced-motion:reduce){.vault-card,#vault-submit,#new-order-home{animation:none!important}.small,.action,.product,.order-card,.metric{transition:none!important;transform:none!important}}
 @media print{body{background:#fff!important}#invoice-dialog{box-shadow:none!important;background:#fff!important}}
+
+/* V6.2 — ambient background follows the stored accent, without additional animation. */
+:root[data-accent=navy]{--ambient-rgb:45,78,191;--ambient-secondary:101,144,230;--ambient-deep:#0a1839;--ambient-light:#e9efff}
+:root[data-accent=violet]{--ambient-rgb:111,59,181;--ambient-secondary:173,117,226;--ambient-deep:#21133b;--ambient-light:#f1eafd}
+:root[data-accent=amethyst]{--ambient-rgb:126,84,172;--ambient-secondary:220,167,88;--ambient-deep:#211831;--ambient-light:#f4edf9}
+:root[data-accent=gold]{--ambient-rgb:186,137,54;--ambient-secondary:239,200,121;--ambient-deep:#2a2116;--ambient-light:#f9f0e1}
+:root[data-accent=burgundy]{--ambient-rgb:157,48,78;--ambient-secondary:224,103,140;--ambient-deep:#2d1424;--ambient-light:#fae9ef}
+:root[data-accent=emerald]{--ambient-rgb:24,115,87;--ambient-secondary:91,185,149;--ambient-deep:#0b2925;--ambient-light:#e6f4ef}
+:root[data-accent]:not([data-accent=auto])[data-theme=royal]{
+ --page:radial-gradient(ellipse at 4% 4%,rgba(var(--ambient-secondary),.26),transparent 42%),radial-gradient(ellipse at 97% 28%,rgba(var(--ambient-rgb),.64),transparent 60%),linear-gradient(155deg,#080e1c,var(--ambient-deep) 57%,#0b1120);
+}
+:root[data-accent]:not([data-accent=auto])[data-theme=night]{
+ --page:radial-gradient(ellipse at 8% 0%,rgba(var(--ambient-secondary),.17),transparent 42%),radial-gradient(ellipse at 95% 36%,rgba(var(--ambient-rgb),.38),transparent 58%),linear-gradient(155deg,#090f1c,var(--ambient-deep) 65%,#0a101c);
+}
+:root[data-accent]:not([data-accent=auto])[data-theme=morning]{
+ --page:radial-gradient(ellipse at 4% 4%,rgba(var(--ambient-secondary),.21),transparent 45%),radial-gradient(ellipse at 97% 28%,rgba(var(--ambient-rgb),.17),transparent 65%),linear-gradient(155deg,#faf8f5,var(--ambient-light) 65%,#f7f5f1);
+}
+:root[data-accent]:not([data-accent=auto])[data-theme=crystal]{
+ --page:radial-gradient(ellipse at 4% 5%,rgba(var(--ambient-secondary),.30),transparent 48%),radial-gradient(ellipse at 98% 32%,rgba(var(--ambient-rgb),.22),transparent 65%),linear-gradient(155deg,#f2f5fa,var(--ambient-light) 63%,#eaf1f6);
+}
+:root[data-accent]:not([data-accent=auto]) .vault-gate{
+ background:radial-gradient(ellipse at 4% 24%,rgba(var(--ambient-secondary),.32),transparent 45%),radial-gradient(ellipse at 91% 13%,rgba(var(--ambient-rgb),.64),transparent 58%),radial-gradient(ellipse at 34% 99%,rgba(var(--ambient-secondary),.28),transparent 46%),linear-gradient(150deg,#070b16,var(--ambient-deep) 60%,#0a1120);
+}
